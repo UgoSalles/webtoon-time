@@ -1,0 +1,44 @@
+name: Relever les nouveaux chapitres
+
+on:
+  schedule:
+    # Toutes les 3 heures, à une minute creuse.
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collecte
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Le catalogue vit sur la branche « data », lue directement par l'appli.
+      # Au premier passage, elle est créée à partir de la copie livrée avec le code.
+      - name: Récupérer le catalogue actuel
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/data; then
+            git fetch --depth 1 origin data
+            git worktree add /tmp/data FETCH_HEAD
+          else
+            git worktree add --orphan -b data /tmp/data
+            cp public/data/catalogue.json /tmp/data/
+          fi
+      # En cas d'échec, l'étape suivante n'a pas lieu : les dernières données valides restent en ligne.
+      - run: node collector/collect.mjs /tmp/data/catalogue.json
+      - name: Publier
+        working-directory: /tmp/data
+        run: |
+          git add catalogue.json
+          git commit -m "Chapitres relevés"
+          git push origin HEAD:refs/heads/data
