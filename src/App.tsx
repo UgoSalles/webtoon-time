@@ -11,10 +11,10 @@ import { useLibrary } from './lib/library';
 import { AddScreen } from './screens/AddScreen';
 import { FollowScreen } from './screens/FollowScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
-import { Onboarding } from './screens/Onboarding';
 import { ReleasesScreen } from './screens/ReleasesScreen';
 import { SeriesScreen } from './screens/SeriesScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { ThemesScreen } from './screens/ThemesScreen';
 import { useUi } from './store/ui';
 
 type Tab = '/' | '/sorties' | '/bibliotheque' | '/reglages';
@@ -47,7 +47,8 @@ function useLibraryMeta() {
 export function App() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const onboarded = useUi((s) => s.onboarded);
+  const { onboarded, finishOnboarding } = useUi();
+  const [pickingThemes, setPickingThemes] = useState(false);
   useLibraryMeta();
 
   const seriesId = matchPath('/serie/:id', pathname)?.params.id;
@@ -66,7 +67,7 @@ export function App() {
 
   const screens: Record<Tab, ReactNode> = {
     '/': <FollowScreen onOpen={open} onAdd={add} />,
-    '/sorties': <ReleasesScreen onOpen={open} onThemes={() => navigate('/reglages')} />,
+    '/sorties': <ReleasesScreen onOpen={open} onThemes={() => setPickingThemes(true)} />,
     '/bibliotheque': <LibraryScreen onOpen={open} onAdd={add} />,
     '/reglages': <SettingsScreen />,
   };
@@ -89,7 +90,7 @@ export function App() {
             </StackLayer>
           )}
         </AnimatePresence>
-        {!onboarded && <Onboarding />}
+        {!onboarded ? <ThemesScreen first onDone={finishOnboarding} /> : pickingThemes && <ThemesScreen first={false} onDone={() => setPickingThemes(false)} />}
         <ToastHost />
         <SheetHost />
       </div>

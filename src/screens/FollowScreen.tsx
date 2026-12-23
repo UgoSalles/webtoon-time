@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { openProgressSheet } from '../components/AddFlow';
 import { CheckButton } from '../components/CheckButton';
 import { Badge, SectionChip } from '../components/Chips';
 import { Cover } from '../components/Cover';
-import { IconPlus } from '../components/Icons';
+import { IconHeart, IconPlus } from '../components/Icons';
 import { Button, Empty, Screen } from '../components/Screen';
 import { markRead } from '../lib/actions';
 import { countdown } from '../lib/dates';
@@ -11,6 +12,14 @@ import { formatChapter, SOURCE_LABEL } from '../lib/series';
 import { showToast } from '../store/toast';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+/** Titre d'une série, précédé d'un cœur si elle est en favori. */
+const Title = ({ item, className }: { item: LibraryItem; className: string }) => (
+  <span className={`flex min-w-0 items-center gap-1 ${className}`}>
+    {item.favorite && <IconHeart size={13} fill="currentColor" role="img" aria-label="Favori" className="shrink-0 text-accent" />}
+    <span className="truncate">{item.title}</span>
+  </span>
+);
 
 function Behind({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
   const next = item.unread[0]!;
@@ -31,7 +40,7 @@ function Behind({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 text-left">
         <Cover title={item.title} meta={item.meta} showTitle={false} className="h-full w-[74px] shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 pl-3.5 pr-[64px]">
-          <span className="truncate text-[13px] font-semibold text-ink-2">{item.title}</span>
+          <Title item={item} className="text-[13px] font-semibold text-ink-2" />
           <span className="tnum text-[18px] font-extrabold leading-6 text-ink">Chapitre {formatChapter(next)}</span>
           <span className="flex items-center gap-2 text-[13px] text-ink-2">
             <span className="tnum whitespace-nowrap">{item.fresh > 0 ? `${item.unread.length} à lire` : plural(item.unread.length, 'chapitre à lire', 'chapitres à lire')}</span>
@@ -51,7 +60,7 @@ function UpToDate({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
     <button type="button" onClick={onOpen} className="shadow-card press flex h-[76px] w-full overflow-hidden rounded-card bg-surface text-left">
       <Cover title={item.title} meta={item.meta} showTitle={false} className="h-full w-[54px] shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3.5">
-        <span className="truncate text-[14px] font-bold text-ink">{item.title}</span>
+        <Title item={item} className="text-[14px] font-bold text-ink" />
         <span className="tnum text-[13px] text-ink-2">
           {item.next ? `Chapitre ${formatChapter(item.next.chapter)}` : `À jour au ${formatChapter(item.chapters.at(-1) ?? 0)}`}
         </span>
@@ -64,13 +73,34 @@ function UpToDate({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
   );
 }
 
+function ToStart({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
+  return (
+    <div className="shadow-card flex h-[76px] items-center overflow-hidden rounded-card bg-surface pr-3">
+      <button type="button" onClick={onOpen} className="flex h-full min-w-0 flex-1 text-left">
+        <Cover title={item.title} meta={item.meta} showTitle={false} className="h-full w-[54px] shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3.5">
+          <Title item={item} className="text-[14px] font-bold text-ink" />
+          <span className="tnum text-[13px] text-ink-2">{plural(item.chapters.length, 'chapitre', 'chapitres')}</span>
+        </span>
+      </button>
+      {item.chapters.length > 0 && (
+        <Button variant="quiet" className="shrink-0 !px-3 !text-[13px]" aria-label={`Indiquer où j’en suis dans ${item.title}`} onClick={() => openProgressSheet(item)}>
+          J’en suis à…
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function FollowScreen({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () => void }) {
   const { items, ready } = useLibrary();
   const reading = items.filter((i) => i.shelf === 'reading');
+  const favoriteFirst = (a: LibraryItem, b: LibraryItem) => Number(b.favorite) - Number(a.favorite);
   const behind = reading
     .filter((i) => i.unread.length)
-    .sort((a, b) => Number(b.fresh > 0) - Number(a.fresh > 0) || (b.entry.lastReadAt ?? 0) - (a.entry.lastReadAt ?? 0));
-  const upToDate = reading.filter((i) => !i.unread.length).sort((a, b) => (a.next?.day ?? '9').localeCompare(b.next?.day ?? '9') || a.title.localeCompare(b.title, 'fr'));
+    .sort((a, b) => favoriteFirst(a, b) || Number(b.fresh > 0) - Number(a.fresh > 0) || (b.entry.lastReadAt ?? 0) - (a.entry.lastReadAt ?? 0));
+  const upToDate = reading.filter((i) => !i.unread.length).sort((a, b) => favoriteFirst(a, b) || (a.next?.day ?? '9').localeCompare(b.next?.day ?? '9') || a.title.localeCompare(b.title, 'fr'));
+  const toStart = items.filter((i) => i.shelf === 'later').sort((a, b) => favoriteFirst(a, b) || b.entry.addedAt - a.entry.addedAt);
   const fresh = behind.reduce((n, i) => n + i.fresh, 0);
   return (
     <Screen
@@ -83,7 +113,7 @@ export function FollowScreen({ onOpen, onAdd }: { onOpen: (id: string) => void; 
     >
       {ready && reading.length === 0 && (
         <Empty title="Aucune lecture en cours" action={<Button onClick={onAdd}>Ajouter une série</Button>}>
-          Ajoute une série et indique ton dernier chapitre lu. Les nouveaux chapitres français arriveront ici tout seuls.
+          Indique ton dernier chapitre lu. Les nouveaux chapitres français arriveront ici tout seuls.
         </Empty>
       )}
       <div className="space-y-3 px-page pt-4">
@@ -96,6 +126,8 @@ export function FollowScreen({ onOpen, onAdd }: { onOpen: (id: string) => void; 
         {behind.map((i) => <Behind key={i.id} item={i} onOpen={() => onOpen(i.id)} />)}
         {upToDate.length > 0 && <div className="flex justify-center pt-3"><SectionChip>À jour</SectionChip></div>}
         {upToDate.map((i) => <UpToDate key={i.id} item={i} onOpen={() => onOpen(i.id)} />)}
+        {toStart.length > 0 && <div className="flex justify-center pt-3"><SectionChip>À commencer</SectionChip></div>}
+        {toStart.map((i) => <ToStart key={i.id} item={i} onOpen={() => onOpen(i.id)} />)}
       </div>
     </Screen>
   );

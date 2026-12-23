@@ -2,7 +2,7 @@ import { m as motion } from 'framer-motion';
 import { IconCheck } from './Icons';
 import { motion as m } from '../theme';
 
-/** Bouton coche rond. « Pop » en ressort, puis remplissage vert. */
+/** Bouton rond : cercle vide tant que le chapitre n'est pas lu, coche sur fond vert ensuite. */
 export function CheckButton({
   checked,
   onToggle,
@@ -26,8 +26,8 @@ export function CheckButton({
       whileTap={{ scale: 0.88 }}
       animate={{ scale: 1 }}
       transition={m.check}
-      className={`grid shrink-0 place-items-center rounded-full transition-colors duration-150 ${checked ? 'bg-check-done-bg' : 'bg-check-idle-bg'}`}
-      style={{ width: size, height: size }}
+      className={`grid shrink-0 place-items-center rounded-full transition-colors duration-150 ${checked ? 'bg-check-done-bg' : ''}`}
+      style={{ width: size, height: size, boxShadow: checked ? undefined : 'inset 0 0 0 2px var(--c-text-tertiary)' }}
     >
       <motion.span
         key={String(checked)}
@@ -35,9 +35,9 @@ export function CheckButton({
         animate={{ scale: 1 }}
         transition={m.check}
         className="grid place-items-center"
-        style={{ color: checked ? 'var(--c-check-done-icon)' : 'var(--c-check-idle-icon)' }}
+        style={{ color: 'var(--c-check-done-icon)' }}
       >
-        <IconCheck size={size * 0.5} />
+        {checked && <IconCheck size={size * 0.5} />}
       </motion.span>
     </motion.button>
   );

@@ -29,7 +29,7 @@ export function TopTabs<T extends string>({
           role="tab"
           aria-selected={t.id === active}
           onClick={() => onChange(t.id)}
-          className={`relative flex-1 text-top-tab uppercase ${t.id === active ? 'text-ink' : 'text-ink-2'}`}
+          className={`relative flex-1 text-[13px] font-bold ${t.id === active ? 'text-ink' : 'text-ink-2'}`}
         >
           {t.label}
           {t.id === active && (

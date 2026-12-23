@@ -50,7 +50,7 @@ export function Empty({ title, children, action }: { title: string; children: Re
   );
 }
 
-const styles = { primary: 'bg-accent text-black', quiet: 'bg-chip text-chip-text', plain: 'bg-surface text-ink shadow-card' };
+const styles = { primary: 'bg-accent text-black', quiet: 'bg-chip text-ink', plain: 'bg-surface text-ink shadow-card' };
 
 export function Button({
   variant = 'primary',

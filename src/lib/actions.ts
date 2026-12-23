@@ -29,6 +29,17 @@ export async function markRead(id: string, chapters: number[]) {
   };
 }
 
+/** Place la lecture juste après le chapitre `upTo` : coche jusque-là, décoche la suite. Renvoie de quoi annuler. */
+export async function setProgress(id: string, chapters: number[], upTo: number) {
+  const later = (await db.read.where('id').equals(id).toArray()).filter((r) => r.n > upTo);
+  await db.read.bulkDelete(later.map((r) => [id, r.n] as [string, number]));
+  const undo = await markRead(id, chapters.filter((n) => n <= upTo));
+  return async () => {
+    await undo();
+    await db.read.bulkPut(later);
+  };
+}
+
 export const markUnread = (id: string, chapters: number[]) => db.read.bulkDelete(chapters.map((n) => [id, n] as [string, number]));
 
 /** Ajoute une série ; `readUpTo` coche tous les chapitres jusqu'à ce numéro. */
@@ -52,5 +63,6 @@ export async function removeSeries(id: string) {
   };
 }
 
+export const setFavorite = (id: string, favorite: boolean) => db.entries.update(id, { favorite });
 export const setMark = (id: string, mark: EntryRow['mark']) => db.entries.update(id, { mark });
 export const setManual = (id: string, title: string, manual: ManualSchedule) => db.entries.update(id, { title, manual });

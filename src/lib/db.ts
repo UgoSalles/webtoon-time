@@ -13,6 +13,8 @@ export interface EntryRow {
   seen: number;
   /** Mise en pause ou déclarée terminée par l'utilisateur. */
   mark: 'paused' | 'finished' | null;
+  /** Absent dans les données d'avant l'ajout des favoris. */
+  favorite?: boolean;
   manual?: ManualSchedule;
 }
 export interface ReadRow {

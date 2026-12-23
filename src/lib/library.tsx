@@ -20,6 +20,7 @@ export interface LibraryItem {
   next: NextRelease | null;
   finished: boolean;
   paused: boolean;
+  favorite: boolean;
   shelf: 'later' | 'reading' | 'done';
 }
 
@@ -103,6 +104,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         fresh: Math.min(fresh[entry.id] ?? 0, unread.length),
         next,
         finished,
+        favorite: !!entry.favorite,
         paused: entry.mark === 'paused' || (!next && !finished && meta?.status === 'HIATUS'),
         shelf: read.size === 0 ? 'later' : finished && unread.length === 0 && chapters.length > 0 ? 'done' : 'reading',
       };

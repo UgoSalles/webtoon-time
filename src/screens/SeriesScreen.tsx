@@ -5,12 +5,12 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchMissingMeta } from '../api/anilist';
 import { useFrenchSummary } from '../api/translate';
-import { openAddSheet } from '../components/AddFlow';
+import { openAddSheet, openProgressSheet } from '../components/AddFlow';
 import { CheckButton } from '../components/CheckButton';
 import { Cover } from '../components/Cover';
-import { IconChevronRight, IconMore } from '../components/Icons';
+import { IconChevronRight, IconHeart, IconMore } from '../components/Icons';
 import { Button, Empty } from '../components/Screen';
-import { markRead, markUnread, removeSeries, setMark } from '../lib/actions';
+import { addSeries, markRead, markUnread, removeSeries, setFavorite, setMark, setProgress } from '../lib/actions';
 import { countdown, formatDay } from '../lib/dates';
 import { db } from '../lib/db';
 import { isFinished, useLibrary } from '../lib/library';
@@ -74,6 +74,12 @@ export function SeriesScreen({ id, onBack }: { id: string; onBack: () => void })
     const undo = await markRead(id, chapters.filter((c) => c <= n));
     showToast(`Lu jusqu’au chapitre ${formatChapter(n)}`, undo);
   };
+  const toggleFavorite = async () => {
+    if (item) return void (await setFavorite(id, !item.favorite));
+    await addSeries(id, title, chapters, 0);
+    await setFavorite(id, true);
+    showToast('Ajoutée à ta bibliothèque et à tes favoris', async () => void (await removeSeries(id)));
+  };
   const chapterMenu = (n: number) =>
     item
       ? openActions(`Chapitre ${formatChapter(n)}`, [
@@ -81,13 +87,8 @@ export function SeriesScreen({ id, onBack }: { id: string; onBack: () => void })
           {
             label: 'Je m’étais arrêté ici : décocher la suite',
             onClick: async () => {
-              const after = chapters.filter((c) => c > n && item.read.has(c));
-              await markUnread(id, after);
-              const undoRead = await markRead(id, chapters.filter((c) => c <= n));
-              showToast(`Reprise après le chapitre ${formatChapter(n)}`, async () => {
-                await undoRead();
-                await markRead(id, after);
-              });
+              const undo = await setProgress(id, chapters, n);
+              showToast(`Reprise après le chapitre ${formatChapter(n)}`, undo);
             },
           },
         ])
@@ -117,7 +118,12 @@ export function SeriesScreen({ id, onBack }: { id: string; onBack: () => void })
     <div className="flex h-full flex-col bg-background">
       <header className="flex shrink-0 items-center justify-between bg-header px-1.5" style={{ paddingTop: 'calc(var(--safe-top) + 4px)', height: 'calc(var(--safe-top) + 52px)' }}>
         <button type="button" aria-label="Retour" onClick={onBack} className="grid h-11 w-11 rotate-180 place-items-center text-ink"><IconChevronRight size={22} /></button>
-        {item && <button type="button" aria-label="Options de la série" onClick={seriesMenu} className="grid h-11 w-11 place-items-center text-ink"><IconMore size={22} /></button>}
+        <div className="flex">
+          <button type="button" aria-label="Favori" aria-pressed={!!item?.favorite} onClick={() => void toggleFavorite()} className={`press grid h-11 w-11 place-items-center ${item?.favorite ? 'text-accent' : 'text-ink'}`}>
+            <IconHeart size={25} fill={item?.favorite ? 'currentColor' : 'none'} />
+          </button>
+          {item && <button type="button" aria-label="Options de la série" onClick={seriesMenu} className="grid h-11 w-11 place-items-center text-ink"><IconMore size={22} /></button>}
+        </div>
       </header>
       <div ref={scroller} className="scroll-y min-h-0 flex-1" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
         <div className="bg-header px-page pb-5">
@@ -149,15 +155,20 @@ export function SeriesScreen({ id, onBack }: { id: string; onBack: () => void })
             {!item && <Button className="flex-1" onClick={add}>Ajouter</Button>}
             {item && item.unread.length > 0 && (
               <Button className="tnum flex-1" onClick={async () => { const n = item.unread[0]!; showToast(`Chapitre ${formatChapter(n)} lu`, await markRead(id, [n])); }}>
-                Chapitre {formatChapter(item.unread[0]!)} lu
+                J’ai lu le {formatChapter(item.unread[0]!)}
               </Button>
             )}
             {meta?.link && (
-              <a href={meta.link.url} target="_blank" rel="noreferrer" className="press grid h-11 flex-1 place-items-center rounded-card bg-chip px-3 text-center text-[14px] font-bold text-chip-text">
+              <a href={meta.link.url} target="_blank" rel="noreferrer" className="press grid h-11 flex-1 place-items-center rounded-card bg-chip px-3 text-center text-[14px] font-bold text-ink">
                 Lire sur {meta.link.site}
               </a>
             )}
           </div>
+          {item && chapters.length > 0 && (
+            <button type="button" onClick={() => openProgressSheet({ id, chapters })} className="press mt-2 h-11 w-full rounded-card text-[14px] font-bold text-ink" style={{ boxShadow: 'inset 0 0 0 1px var(--c-divider)' }}>
+              J’en suis à un autre chapitre
+            </button>
+          )}
           {themes.length > 0 && <p className="mt-4 text-[13px] font-semibold text-ink-2">{themes.map((t) => t.label).join(' · ')}</p>}
           {summary.data ? (
             <div className="mt-2">

@@ -46,6 +46,11 @@ export const IconMore = ({ size, ...p }: P) => (
     <circle cx="12" cy="19" r="1.8" />
   </svg>
 );
+export const IconHeart = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />
+  </svg>
+);
 export const IconBook = ({ size, ...p }: P) => (
   <svg {...base(size, p)}>
     <path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13" />

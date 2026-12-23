@@ -51,8 +51,6 @@ export interface ThemeColors {
   badge: string;
   badgeText: string;
   /** Bouton de coche non coché (cercle). */
-  checkIdleBg: string;
-  checkIdleIcon: string;
   /** Bouton de coche coché. */
   checkDoneBg: string;
   checkDoneIcon: string;
@@ -79,8 +77,6 @@ export const light: ThemeColors = {
   tabUnderline: brand.accent, // [M] #F6D24E…#FCD227
   badge: '#DADADA', // [M]
   badgeText: '#000000', // [E]
-  checkIdleBg: '#ECECEA', // [M]
-  checkIdleIcon: '#646464', // [E]
   checkDoneBg: brand.green,
   checkDoneIcon: '#FFFFFF',
   progressTrack: '#CFCFCF', // [E] barres grises c.jpeg (0/24)
@@ -109,8 +105,6 @@ export const dark: ThemeColors = {
   tabUnderline: '#FFFFFF', // [M] qx.jpeg : soulignement blanc (pas jaune) en sombre
   badge: '#DADADA', // [?] « PREMIERE » en sombre non visible ; le badge « NEW » jaune [M #FFD533] utilise brand.accent
   badgeText: '#000000', // [E]
-  checkIdleBg: '#F4F4F4', // [M] cercle blanc cassé
-  checkIdleIcon: '#4A4A4A', // [E]
   checkDoneBg: brand.green,
   checkDoneIcon: '#FFFFFF',
   progressTrack: '#4A4A4A', // [?]
@@ -139,7 +133,6 @@ export const fontWeight = {
 /** Échelle typographique [E] relevée sur v.jpeg / s.jpeg (ramenée à 393 pt). */
 export const typography = {
   /** Onglets supérieurs « ÉPISODES À VOIR » — MAJUSCULES, bold, interlettrage léger. */
-  topTab: { size: 16, weight: 700, lineHeight: 20, letterSpacing: 0.2, uppercase: true },
   /** Pastille de section « A VOIR » / « WATCH NEXT » / date — MAJUSCULES, bold. */
   sectionChip: { size: 13, weight: 700, lineHeight: 16, letterSpacing: 0.8, uppercase: true },
   /** Nom de série dans la pastille contour « HIS DARK MAT… > ». */
