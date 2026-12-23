@@ -95,13 +95,24 @@ function ToStart({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
 export function FollowScreen({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () => void }) {
   const { items, ready } = useLibrary();
   const reading = items.filter((i) => i.shelf === 'reading');
-  const favoriteFirst = (a: LibraryItem, b: LibraryItem) => Number(b.favorite) - Number(a.favorite);
   const behind = reading
     .filter((i) => i.unread.length)
-    .sort((a, b) => favoriteFirst(a, b) || Number(b.fresh > 0) - Number(a.fresh > 0) || (b.entry.lastReadAt ?? 0) - (a.entry.lastReadAt ?? 0));
-  const upToDate = reading.filter((i) => !i.unread.length).sort((a, b) => favoriteFirst(a, b) || (a.next?.day ?? '9').localeCompare(b.next?.day ?? '9') || a.title.localeCompare(b.title, 'fr'));
-  const toStart = items.filter((i) => i.shelf === 'later').sort((a, b) => favoriteFirst(a, b) || b.entry.addedAt - a.entry.addedAt);
+    .sort((a, b) => Number(b.fresh > 0) - Number(a.fresh > 0) || (b.entry.lastReadAt ?? 0) - (a.entry.lastReadAt ?? 0));
+  const upToDate = reading.filter((i) => !i.unread.length).sort((a, b) => (a.next?.day ?? '9').localeCompare(b.next?.day ?? '9') || a.title.localeCompare(b.title, 'fr'));
+  const toStart = items.filter((i) => i.shelf === 'later').sort((a, b) => b.entry.addedAt - a.entry.addedAt);
   const fresh = behind.reduce((n, i) => n + i.fresh, 0);
+  const row = (i: LibraryItem) => {
+    const Row = i.shelf === 'later' ? ToStart : i.unread.length ? Behind : UpToDate;
+    return <Row key={i.id} item={i} onOpen={() => onOpen(i.id)} />;
+  };
+  // Les favoris passent en tête de liste, quel que soit leur état ; chaque série n'apparaît qu'une fois.
+  const others = (list: LibraryItem[]) => list.filter((i) => !i.favorite);
+  const sections: [string, LibraryItem[]][] = [
+    ['Favoris', [...behind, ...upToDate, ...toStart].filter((i) => i.favorite)],
+    ['À lire', others(behind)],
+    ['À jour', others(upToDate)],
+    ['À commencer', others(toStart)],
+  ];
   return (
     <Screen
       title="À suivre"
@@ -122,12 +133,15 @@ export function FollowScreen({ onOpen, onAdd }: { onOpen: (id: string) => void; 
             {plural(fresh, 'nouveau chapitre', 'nouveaux chapitres')} depuis ta dernière visite
           </p>
         )}
-        {behind.length > 0 && <div className="flex justify-center pt-1"><SectionChip>À lire</SectionChip></div>}
-        {behind.map((i) => <Behind key={i.id} item={i} onOpen={() => onOpen(i.id)} />)}
-        {upToDate.length > 0 && <div className="flex justify-center pt-3"><SectionChip>À jour</SectionChip></div>}
-        {upToDate.map((i) => <UpToDate key={i.id} item={i} onOpen={() => onOpen(i.id)} />)}
-        {toStart.length > 0 && <div className="flex justify-center pt-3"><SectionChip>À commencer</SectionChip></div>}
-        {toStart.map((i) => <ToStart key={i.id} item={i} onOpen={() => onOpen(i.id)} />)}
+        {sections.map(
+          ([label, list]) =>
+            list.length > 0 && (
+              <section key={label} className="space-y-3">
+                <h2 className="flex justify-center pt-1"><SectionChip>{label}</SectionChip></h2>
+                {list.map(row)}
+              </section>
+            ),
+        )}
       </div>
     </Screen>
   );

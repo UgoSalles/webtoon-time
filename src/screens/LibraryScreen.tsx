@@ -17,7 +17,7 @@ const EMPTY: Record<Shelf, [string, string]> = {
   later: ['Rien à commencer', 'Les séries que tu ajoutes sans les avoir commencées s’affichent ici.'],
   reading: ['Aucune lecture en cours', 'Une série arrive ici dès que tu coches un premier chapitre.'],
   done: ['Aucune série terminée', 'Une série arrive ici quand elle est finie en français et que tu as tout lu.'],
-  favorite: ['Aucun favori', 'Ouvre une série et touche le cœur en haut de sa fiche. Elle s’affichera ici, et en premier dans « À suivre ».'],
+  favorite: ['Aucun favori', 'Ouvre une série et touche le cœur en haut de sa fiche. Elle s’affichera ici, et en tête de « À suivre ».'],
 };
 
 export const statusLabel = (i: Pick<LibraryItem, 'finished' | 'paused'>) => (i.finished ? 'Série finie' : i.paused ? 'En pause' : 'En cours');
